@@ -97,6 +97,7 @@ case "${1:-install}" in
     need_root update; check_systemd
     [ -d "$APP_DIR/.git" ] || die "$APP_DIR 不是 git 仓库"
     say "拉取最新代码"
+    [ -f "$APP_DIR/data/state.db" ] && cp "$APP_DIR/data/state.db" "$APP_DIR/data/state.db.bak"
     git -C "$APP_DIR" pull --ff-only
     install_deps
     systemctl restart "$SERVICE"
