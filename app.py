@@ -22,7 +22,7 @@ def db():
 @app.get("/api/questions")
 def questions():
     return FileResponse(BASE / "data" / "questions.json", media_type="application/json",
-                        headers={"Cache-Control": "public, max-age=86400"})
+                        headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/state")

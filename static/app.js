@@ -52,6 +52,13 @@ window.addEventListener('pagehide', () => {
     headers:{'Content-Type':'application/json'}, body: JSON.stringify(ST)}); }
 });
 
+function showExplain() {
+  requestAnimationFrame(() => {
+    const el = $('.explain');
+    if (el) el.scrollIntoView({behavior:'smooth', block:'nearest'});
+  });
+}
+
 function toast(msg) {
   const t = $('#toast');
   t.textContent = msg; t.classList.add('show');
@@ -105,7 +112,7 @@ function submit(sel) {
   local[q.id] = ST.answers[q.id];
   picked = []; revealed = false;
   if (ok && mode === 'wrong') toast('答对了，已移出错题本');
-  saveState(); clearTimeout(saveTimer); pushState(); render();
+  saveState(); clearTimeout(saveTimer); pushState(); render(); showExplain();
 }
 
 /* ---------------- views ---------------- */
@@ -190,7 +197,7 @@ function practiceView() {
           <span class="k">${o.k}</span><span class="v">${esc(o.v)}</span>${mk}</button>`;
       }).join('')}</div>`;
 
-  const answerText = q.type === 'judge' ? q.ans : q.ans.split('').join(' ');
+  const answerText = q.ans;
   let footer;
   if (shown) {
     const okBlock = a
@@ -238,6 +245,10 @@ function practiceView() {
       ${opts}
       ${q.type === 'multi' && !shown ? '<div class="qhint">选择所有正确选项后提交</div>' : ''}
     </section>
+    ${shown ? `<section class="explain">
+      <div class="exhead"><span class="exlabel">${icon('book','icon sm')}答案解析</span><span class="pill green">正确答案 ${answerText}</span></div>
+      <p>${esc(q.exp || '暂无解析')}</p>
+    </section>` : ''}
   </div>${footer}${sheet ? sheetView() : ''}`;
 }
 
@@ -373,7 +384,7 @@ document.addEventListener('click', e => {
   if (act === 'jumpid') { jumpTo(+el.dataset.id); return; }
   if (act === 'opt') { choose(el.dataset.k); return; }
   if (act === 'submit') { if (picked.length) submit([...picked]); return; }
-  if (act === 'reveal') { revealed = true; render(); return; }
+  if (act === 'reveal') { revealed = true; render(); showExplain(); return; }
   if (act === 'prev') { if (qi > 0) { qi--; picked = []; revealed = false; saveState(); render(); } else toast('已经是第一题'); return; }
   if (act === 'next') {
     if (qi < queue.length - 1) { qi++; picked = []; revealed = false; saveState(); render(); }

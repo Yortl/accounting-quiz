@@ -10,6 +10,7 @@ assert len({q["q"] for q in Q}) == 1000
 for q in Q:
     assert q["type"] in ("single", "multi", "judge"), q["id"]
     assert q["q"].strip(), q["id"]
+    assert q["exp"].strip() and len(q["exp"]) >= 20, q["id"]
     if q["type"] == "judge":
         assert q["ans"] in ("对", "错"), q
         assert not q["opts"], q
