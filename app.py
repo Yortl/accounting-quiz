@@ -58,4 +58,4 @@ app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
 @app.get("/")
 def index():
-    return FileResponse(BASE / "static" / "index.html")
+    return FileResponse(BASE / "static" / "index.html", headers={"Cache-Control": "no-store"})

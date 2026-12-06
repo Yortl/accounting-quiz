@@ -411,7 +411,7 @@ document.addEventListener('keydown', e => {
 async function boot() {
   try {
     const [qs, st] = await Promise.all([
-      fetch('/api/questions').then(r => r.json()),
+      fetch('/api/questions?v=2', {cache:'no-cache'}).then(r => r.json()),
       fetch('/api/state').then(r => r.json())
     ]);
     QS = qs;
