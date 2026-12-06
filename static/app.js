@@ -58,9 +58,9 @@ window.addEventListener('pagehide', () => {
 
 const SFX = {};
 function initSfx() {
-  for (const [k, file] of [['correct','sfx-correct.wav'], ['wrong','sfx-wrong.wav']]) {
+  for (const [k, file] of [['correct','sfx-correct.mp3'], ['wrong','sfx-wrong.mp3']]) {
     const a = new Audio('/static/' + file);
-    a.preload = 'auto'; a.volume = 0.55; a.load();
+    a.preload = 'auto'; a.volume = 0.8; a.load();
     SFX[k] = a;
   }
 }
