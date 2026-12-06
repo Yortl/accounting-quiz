@@ -4,6 +4,14 @@
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# reuse the service already installed for this directory
+if [ -z "${SERVICE:-}" ]; then
+  for f in /etc/systemd/system/*.service; do
+    if grep -qx "WorkingDirectory=$APP_DIR" "$f" 2>/dev/null; then
+      SERVICE="$(basename "$f" .service)"; break
+    fi
+  done
+fi
 SERVICE="${SERVICE:-accounting-quiz}"
 UNIT="/etc/systemd/system/$SERVICE.service"
 # keep the port used at install time when PORT is not passed again
