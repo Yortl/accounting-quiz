@@ -8,7 +8,7 @@ SERVICE="${SERVICE:-accounting-quiz}"
 UNIT="/etc/systemd/system/$SERVICE.service"
 # keep the port used at install time when PORT is not passed again
 if [ -z "${PORT:-}" ] && [ -f "$UNIT" ]; then
-  PORT="$(sed -n 's/.*--port \([0-9][0-9]*\).*/\1/p' "$UNIT" | head -1)"
+  PORT="$(awk '/--port/{print $NF}' "$UNIT" | head -1)"
 fi
 PORT="${PORT:-8910}"
 PY="$APP_DIR/.venv/bin/python"
