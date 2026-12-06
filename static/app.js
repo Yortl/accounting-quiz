@@ -16,12 +16,14 @@ const ICONS = {
   x:'<path d="M18 6 6 18M6 6l12 12"/>',
   chev:'<path d="M9 18l6-6-6-6"/>',
   chevdown:'<path d="M6 9l6 6 6-6"/>',
+  volume:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+  volumeX:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/>',
   arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
   sync:'<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>'
 };
 const icon = (n, cls='icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
-let QS = [], ST = {answers:{}, last:null, updated:0};
+let QS = [], ST = {answers:{}, last:null, updated:0, sound:true, manual:false};
 let view = 'home';
 let FILTER = {sec:'全部', type:'全部'};
 let queue = [], qi = 0, mode = 'normal';
@@ -42,16 +44,32 @@ function saveState() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(pushState, 350);
 }
-async function pushState() {
-  try {
-    await fetch('/api/state', {method:'PUT', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify(ST)});
-  } catch (e) { /* retry on next save */ }
+let saveChain = Promise.resolve();
+function pushState() {
+  const body = JSON.stringify(ST);
+  saveChain = saveChain.then(() =>
+    fetch('/api/state', {method:'PUT', headers:{'Content-Type':'application/json'}, body})
+  ).catch(() => {});
 }
 window.addEventListener('pagehide', () => {
   if (saveTimer) { clearTimeout(saveTimer); fetch('/api/state', {method:'PUT', keepalive:true,
     headers:{'Content-Type':'application/json'}, body: JSON.stringify(ST)}); }
 });
+
+const SFX = {};
+function initSfx() {
+  for (const [k, file] of [['correct','sfx-correct.wav'], ['wrong','sfx-wrong.wav']]) {
+    const a = new Audio('/static/' + file);
+    a.preload = 'auto'; a.volume = 0.55; a.load();
+    SFX[k] = a;
+  }
+}
+function playSfx(ok) {
+  if (ST.sound === false) return;
+  const a = SFX[ok ? 'correct' : 'wrong'];
+  if (!a) return;
+  try { a.currentTime = 0; a.play().catch(() => {}); } catch (e) {}
+}
 
 function showExplain() {
   requestAnimationFrame(() => {
@@ -110,6 +128,7 @@ function submit(sel) {
   const key = q.type === 'judge' ? sel[0] : sel.sort().join('');
   const ok = key === q.ans;
   const prev = ST.answers[q.id];
+  playSfx(ok);
   ST.answers[q.id] = {sel:key, ok, n:(prev?.n || 0) + 1, ts:Date.now()};
   local[q.id] = ST.answers[q.id];
   picked = []; revealed = false;
@@ -236,6 +255,7 @@ function practiceView() {
     <div class="ptop">
       <button class="iconbtn" data-act="home" aria-label="返回">${icon('back')}</button>
       <div class="mid"><b>第 ${q.id} 题</b><span>本组 ${qPos} / ${queue.length}</span></div>
+      <button class="iconbtn" data-act="togglesound" aria-label="${ST.sound === false ? '开启音效' : '关闭音效'}">${icon(ST.sound === false ? 'volumeX' : 'volume')}</button>
       <button class="iconbtn" data-act="sheet" aria-label="答题卡">${icon('grid')}</button>
     </div>
     <div class="thinbar"><i style="width:${qPos/queue.length*100}%"></i></div>
@@ -337,6 +357,12 @@ function statsView() {
         </div>`;
       }).join('')}
     </div>
+    <div class="section-title">设置</div>
+    <div class="list"><button class="list-item" data-act="togglesound">
+      <div class="li-main"><div class="li-title">答题音效</div>
+      <div class="li-sub">判定正确或错误时播放提示音</div></div>
+      <span class="modeswitch ${ST.sound === false ? '' : 'on'}"><span class="track"><i></i></span></span>
+    </button></div>
     <div class="section-title">数据</div>
     <div class="list"><button class="list-item" data-act="reset">
       <div class="li-main"><div class="li-title" style="color:var(--red)">清空答题记录</div>
@@ -397,6 +423,13 @@ document.addEventListener('click', e => {
     el.setAttribute('aria-expanded', String(!closed)); return;
   }
   if (act === 'togglemanual') { ST.manual = !ST.manual; saveState(); render(); return; }
+  if (act === 'togglesound') {
+    ST.sound = ST.sound === false;   // false -> true, otherwise off
+    saveState(); render();
+    if (ST.sound) playSfx(true);
+    toast(ST.sound ? '音效已开启' : '音效已关闭');
+    return;
+  }
   if (act === 'prev') { if (qi > 0) { qi--; picked = []; revealed = false; saveState(); render(); } else toast('已经是第一题'); return; }
   if (act === 'next') {
     if (qi < queue.length - 1) { qi++; picked = []; revealed = false; saveState(); render(); }
@@ -423,11 +456,12 @@ document.addEventListener('keydown', e => {
 async function boot() {
   try {
     const [qs, st] = await Promise.all([
-      fetch('/api/questions?v=3', {cache:'no-cache'}).then(r => r.json()),
+      fetch('/api/questions?v=4', {cache:'no-cache'}).then(r => r.json()),
       fetch('/api/state').then(r => r.json())
     ]);
     QS = qs;
-    ST = Object.assign({answers:{}, last:null, updated:0}, st || {});
+    ST = Object.assign({answers:{}, last:null, updated:0, sound:true, manual:false}, st || {});
+    initSfx();
     if (ST.last?.filter) FILTER = {...ST.last.filter};
     render();
   } catch (err) {
