@@ -60,7 +60,7 @@ EOF
 
 wait_ready() {
   for _ in $(seq 1 40); do
-    curl -fsS "http://127.0.0.1:$PORT/api/state" >/dev/null 2>&1 && {
+    systemctl is-active --quiet "$SERVICE" && curl -fsS "http://127.0.0.1:$PORT/api/state" >/dev/null 2>&1 && {
       say "运行中: http://$(hostname -I | awk '{print $1}'):$PORT"
       return 0
     }
