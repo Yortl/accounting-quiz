@@ -15,6 +15,7 @@ const ICONS = {
   check:'<path d="M20 6 9 17l-5-5"/>',
   x:'<path d="M18 6 6 18M6 6l12 12"/>',
   chev:'<path d="M9 18l6-6-6-6"/>',
+  chevdown:'<path d="M6 9l6 6 6-6"/>',
   arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
   sync:'<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>'
 };
@@ -101,6 +102,7 @@ function choose(k) {
     picked.includes(k) ? picked = picked.filter(x => x !== k) : picked.push(k);
     render(); return;
   }
+  if (ST.manual) { picked = [k]; render(); return; }
   submit([k]);
 }
 function submit(sel) {
@@ -222,9 +224,11 @@ function practiceView() {
     footer = `<div class="footer"><div class="inner">
       <div class="hintrow">
         <button class="look" data-act="reveal">${icon('eye','icon sm')}查看答案</button>
-        <span>${q.type === 'multi' ? `多选题 · 已选 ${picked.length} 项` : '选择后自动判定'}</span>
+        <button class="modeswitch ${ST.manual ? 'on' : ''}" data-act="togglemanual" aria-pressed="${!!ST.manual}">
+          <span class="track"><i></i></span>手动判定
+        </button>
       </div>
-      ${q.type === 'multi' ? `<button class="btn primary" data-act="submit" ${picked.length ? '' : 'disabled'}>提交答案</button>` : ''}
+      ${(q.type === 'multi' || ST.manual) ? `<button class="btn primary" data-act="submit" ${picked.length ? '' : 'disabled'}>提交答案</button>` : ''}
     </div></div>`;
   }
 
@@ -246,7 +250,10 @@ function practiceView() {
       ${q.type === 'multi' && !shown ? '<div class="qhint">选择所有正确选项后提交</div>' : ''}
     </section>
     ${shown ? `<section class="explain">
-      <div class="exhead"><span class="exlabel">${icon('book','icon sm')}答案解析</span><span class="pill green">正确答案 ${answerText}</span></div>
+      <button class="exhead" data-act="toggleexp" aria-expanded="true">
+        <span class="exlabel">${icon('book','icon sm')}答案解析</span>
+        <span class="exright"><span class="pill green">正确答案 ${answerText}</span>${icon('chevdown','icon sm exchev')}</span>
+      </button>
       <p>${esc(q.exp || '暂无解析')}</p>
     </section>` : ''}
   </div>${footer}${sheet ? sheetView() : ''}`;
@@ -385,6 +392,11 @@ document.addEventListener('click', e => {
   if (act === 'opt') { choose(el.dataset.k); return; }
   if (act === 'submit') { if (picked.length) submit([...picked]); return; }
   if (act === 'reveal') { revealed = true; render(); showExplain(); return; }
+  if (act === 'toggleexp') {
+    const box = el.closest('.explain'); const closed = box.classList.toggle('closed');
+    el.setAttribute('aria-expanded', String(!closed)); return;
+  }
+  if (act === 'togglemanual') { ST.manual = !ST.manual; saveState(); render(); return; }
   if (act === 'prev') { if (qi > 0) { qi--; picked = []; revealed = false; saveState(); render(); } else toast('已经是第一题'); return; }
   if (act === 'next') {
     if (qi < queue.length - 1) { qi++; picked = []; revealed = false; saveState(); render(); }
@@ -411,7 +423,7 @@ document.addEventListener('keydown', e => {
 async function boot() {
   try {
     const [qs, st] = await Promise.all([
-      fetch('/api/questions?v=2', {cache:'no-cache'}).then(r => r.json()),
+      fetch('/api/questions?v=3', {cache:'no-cache'}).then(r => r.json()),
       fetch('/api/state').then(r => r.json())
     ]);
     QS = qs;

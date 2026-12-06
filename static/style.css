@@ -203,5 +203,34 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   box-shadow:var(--shadow);padding:18px 20px}
 .exhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .exlabel{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.01em}
-.explain p{margin:0;font-size:14.5px;line-height:1.8;color:#3f4653;white-space:pre-wrap}
+.explain p{margin:10px 0 0;font-size:14.5px;line-height:1.8;color:#3f4653;white-space:pre-wrap}
+.explain.closed p{display:none}
+.exhead{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  background:none;border:0;padding:0;text-align:left}
+.exright{display:flex;align-items:center;gap:8px}
+.exchev{color:var(--muted);transition:transform .2s ease}
+.explain.closed .exchev{transform:rotate(-90deg)}
+
+/* manual judge switch */
+.modeswitch{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--muted);padding:4px 0}
+.modeswitch .track{width:34px;height:20px;border-radius:99px;background:#d8dde6;position:relative;transition:background .2s}
+.modeswitch .track i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 2px rgba(16,24,40,.22);transition:transform .2s}
+.modeswitch.on{color:var(--accent)}
+.modeswitch.on .track{background:var(--accent)}
+.modeswitch.on .track i{transform:translateX(14px)}
+
+@media (prefers-reduced-motion: no-preference){
+  @keyframes correctPop{0%{transform:scale(.985);box-shadow:0 0 0 0 rgba(21,128,61,.22)}
+    55%{transform:scale(1.012);box-shadow:0 0 0 6px rgba(21,128,61,.09)}
+    100%{transform:scale(1);box-shadow:0 0 0 12px rgba(21,128,61,0)}}
+  @keyframes keyPop{0%{transform:scale(.6)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+  @keyframes markIn{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+  .opt.good,.judge button.good{animation:correctPop .5s cubic-bezier(.2,.8,.3,1) both}
+  .opt.good .k{animation:keyPop .42s cubic-bezier(.2,.8,.3,1) .06s both}
+  .opt.good .mark{animation:markIn .32s ease .12s both}
+  .opts .opt.good:nth-child(2){animation-delay:.05s}
+  .opts .opt.good:nth-child(3){animation-delay:.1s}
+  .opts .opt.good:nth-child(4){animation-delay:.15s}
+}
 html{scroll-padding-bottom:calc(170px + var(--safe-b))}
