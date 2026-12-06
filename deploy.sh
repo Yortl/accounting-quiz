@@ -5,9 +5,13 @@ set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVICE="${SERVICE:-accounting-quiz}"
+UNIT="/etc/systemd/system/$SERVICE.service"
+# keep the port used at install time when PORT is not passed again
+if [ -z "${PORT:-}" ] && [ -f "$UNIT" ]; then
+  PORT="$(sed -n 's/.*--port \([0-9][0-9]*\).*/\1/p' "$UNIT" | head -1)"
+fi
 PORT="${PORT:-8910}"
 PY="$APP_DIR/.venv/bin/python"
-UNIT="/etc/systemd/system/$SERVICE.service"
 
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m错误:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -62,7 +66,8 @@ case "${1:-install}" in
   install)
     need_root install; check_systemd
     install_deps; write_unit
-    systemctl enable --now "$SERVICE"
+    systemctl enable "$SERVICE"
+    systemctl restart "$SERVICE"
     wait_ready
     ;;
   start)
